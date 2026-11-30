@@ -1,0 +1,367 @@
+\documentclass{article}
+
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage[preprint]{neurips_2024}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsfonts,amsmath}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\captionsetup{font=small}
+
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+\newcommand{\pp}{\,\text{pp}}
+
+\title{Who Buys Because of Advertising---and Who Would Buy Anyway?\\[2pt]
+\large Heterogeneous Effects of a Randomized SMS Campaign}
+
+\author{%
+  Sonya [Last name] \\
+  Department of ECE\\
+  University of California, San Diego\\
+  \And
+  [Partner name] \\
+  Department of ECE\\
+  University of California, San Diego\\
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Marketing budgets usually go to the customers most likely to buy, yet many of
+them would buy anyway. Using a randomized SMS campaign by the grocery chain Lenta
+(687,029 customers, 75\% texted, 25\% held out), we ask which customers are
+actually \emph{persuaded} by a message. The SMS raises the probability of a store visit from 10.26\% to 11.01\%,
+an average effect of $+0.75$\pp\ (95\% CI $[0.59, 0.92]$). The effect does not
+differ significantly by gender, number of children, store type or age; only
+purchase frequency moderates it. We then compare four rules for choosing whom to
+text on a fixed budget: random, highest predicted visit probability, and two
+logistic-regression uplift models. Evaluated out of sample on all customers via
+cross-fitting, the uplift models beat random targeting by only $+0.11$\pp\ at a
+20\% budget (95\% CI $[-0.30, 0.51]$); detecting a gain this small would require
+roughly 29 times more customers. Customers already most likely to visit respond
+less than those just below them, consistent with ``sure things'' who would visit
+anyway, though this difference is not statistically significant.
+\end{abstract}
+
+\section{Introduction}
+
+A customer who would visit a store with probability 70\% without an ad and 72\%
+with it is a poor use of an ad; one who goes from 10\% to 20\% is a good one. A
+\emph{conversion} model, which predicts the probability of buying, ranks the first
+customer higher. An \emph{uplift} model ranks customers by the
+\emph{change} in that probability caused by the ad~\cite{radcliffe2007,gutierrez2017}.
+The difficulty is that the change is never observed for any individual: each
+customer is either texted or not, so one of the two potential outcomes is always
+missing~\cite{rubin1974,imbens2015}. A randomized experiment solves this problem
+\emph{on average}: comparing groups of texted and non-texted customers that differ only by
+chance identifies the average effect for any group we can define in advance.
+
+We use this idea in three steps: (i) estimate the average treatment effect (ATE)
+of an SMS on store visits; (ii) test whether it differs across demographic and
+behavioural subgroups; (iii) build targeting rules from logistic regressions and
+evaluate them with the same group comparison, which needs no individual-level
+labels. We find a well-measured but small average effect with little detectable
+variation across customers, so model-based targeting cannot be shown to beat
+random targeting even with 687k customers. We quantify how much more data it
+would take.
+
+\section{Data}
+\label{sec:data}
+
+The Lenta uplift dataset comes from the BigTarget hackathon (Lenta and Microsoft,
+2020) and is distributed with the \texttt{scikit-uplift} package~\cite{sklift}.
+It contains 687,029 loyalty-card holders of a Russian grocery chain. Of these,
+515,892 (75.1\%) were randomly assigned to receive a promotional SMS
+(\emph{treatment}, $T=1$) and 171,137 were held out ($T=0$). The outcome $Y$ is
+whether the customer visited a store during the campaign (10.8\% overall). There
+are 193 pre-campaign features: age, gender, number of children, home-store
+format, months since registration, the customer's historical response rates to
+SMS and Viber messages, and about 185 purchase-history aggregates (receipts,
+spend, discounts and their variability over 15 days to 12 months, by product group).
+
+\textbf{Preprocessing.} Ages outside $[18,90]$ (5,444 records) were set to missing;
+8,581 customers (1.2\%) have no loyalty profile. For modelling we built 12
+interpretable features: age, female and unknown-gender indicators, children
+(capped at 3), store format, tenure, $\log(1+{}$12-month receipts$)$,
+$\log(1+{}$12-month spend$)$, 15-day food share, promo share and discount depth,
+and a missing-profile flag; missing values were median-imputed.
+
+\textbf{Randomization check.} Randomization is what makes the group comparison
+causal, so we checked it. For every numeric feature we computed the standardized
+mean difference $\text{SMD}=(\bar x_1-\bar x_0)/\sqrt{(s_1^2+s_0^2)/2}$~\cite{austin2009}.
+Of 192 features, 190 have $|\text{SMD}|<0.03$ (Table~\ref{tab:balance}), far below
+the conventional 0.1 threshold. The exceptions are the historical SMS (SMD $=0.20$)
+and Viber ($0.07$) response rates. Since all purchase behaviour is balanced, the
+likelier explanation is that these fields depend on group membership (e.g.\ a
+persistent hold-out that received fewer past messages) rather than failed
+randomization. Either way they are not valid pre-treatment covariates, so
+\textbf{we exclude them from all models}.
+
+\begin{table}[t]
+\centering
+\caption{Covariate balance between texted and held-out customers (full data).}
+\label{tab:balance}
+\small
+\begin{tabular}{lrrr@{\hskip 18pt}lrrr}
+\toprule
+Feature & SMS & No SMS & SMD & Feature & SMS & No SMS & SMD\\
+\midrule
+Age (years) & 44.03 & 43.74 & 0.020 & log 12-m receipts & 3.44 & 3.42 & 0.021\\
+Female & 0.634 & 0.622 & 0.026 & log 12-m spend & 7.66 & 7.63 & 0.021\\
+Children & 0.625 & 0.613 & 0.014 & Promo share (15d) & 0.285 & 0.278 & 0.019\\
+Grocery format & 0.100 & 0.104 & $-0.010$ & \textit{Past SMS response} & \textit{0.801} & \textit{0.726} & \textit{0.198}\\
+Tenure (years) & 3.61 & 3.57 & 0.011 & \textit{Past Viber response} & \textit{0.276} & \textit{0.251} & \textit{0.068}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methods}
+
+\textbf{Causal target.} Let $Y_i(1)$ and $Y_i(0)$ be customer $i$'s visit
+indicator with and without the SMS, and $X_i$ the features. We study
+\begin{equation}
+\text{ATE}=\mathbb{E}[Y(1)-Y(0)],\qquad \tau(x)=\mathbb{E}[Y(1)-Y(0)\mid X=x],
+\end{equation}
+where $\tau(x)$ is the conditional ATE (CATE), or \emph{uplift}. Randomization
+makes $T$ independent of $(Y(0),Y(1),X)$, hence
+$\mathbb{E}[Y\mid T{=}1,X\in A]-\mathbb{E}[Y\mid T{=}0,X\in A]=\mathbb{E}[Y(1)-Y(0)\mid X\in A]$
+for any set $A$ chosen without looking at outcomes. Every estimate below is this
+difference of proportions, $\hat\tau_A=\hat p_{1A}-\hat p_{0A}$, with Wald interval
+$\hat\tau_A\pm 1.96\sqrt{\hat p_{1A}(1-\hat p_{1A})/n_{1A}+\hat p_{0A}(1-\hat p_{0A})/n_{0A}}$.
+
+\textbf{Subgroups.} For a partition into $G$ subgroups with estimates $\hat\tau_g$
+and standard errors $s_g$, we test $H_0{:}\ \tau_1=\dots=\tau_G$ with Cochran's
+$Q=\sum_g w_g(\hat\tau_g-\bar\tau)^2$, $w_g=s_g^{-2}$, $\bar\tau=\sum_g w_g\hat\tau_g/\sum_g w_g$,
+which is $\chi^2_{G-1}$ under $H_0$~\cite{cochran1954}.
+
+\textbf{Scoring models.} All models use the 12 features above.
+(1) \emph{Conversion}: a logistic regression of $Y$ on $X$ fitted on held-out
+customers, i.e.\ $\hat P(Y{=}1\mid X,T{=}0)$, the probability of visiting
+\emph{without} a message. (2) \emph{Two-model uplift} (T-learner~\cite{kunzel2019}):
+separate logistic regressions $\hat\mu_1$ on texted and $\hat\mu_0$ on held-out
+customers, $\hat\tau(x)=\hat\mu_1(x)-\hat\mu_0(x)$. (3) \emph{Interaction uplift}:
+one logistic regression
+$\operatorname{logit}P(Y{=}1)=\beta_0+\beta^\top x+\gamma T+\delta^\top(T\cdot x)$,
+with $\hat\tau(x)=\hat P(Y{=}1\mid x,T{=}1)-\hat P(Y{=}1\mid x,T{=}0)$. Its
+coefficients $\delta_j$ show how the SMS effect changes with each feature, and a
+likelihood-ratio test of $\delta=0$ tests for any heterogeneity. As a robustness
+check we also fit a T-learner with gradient-boosted trees on the same features.
+
+\textbf{Policy evaluation.} A strategy with score $s(x)$ and budget $k$ texts the
+top $k$ fraction of customers by $s$. Its value is the average effect on the
+customers it selects,
+$\text{uplift@}k=\hat p_1(\text{top-}k)-\hat p_0(\text{top-}k)$. If $s$ was learned
+on \emph{other} customers, the selection ignores these customers' outcomes and
+treatment within it is still randomized, so uplift@$k$ is unbiased for the selected
+customers' average effect although no individual effect is ever observed. Random targeting has expected
+uplift@$k$ equal to the ATE for every $k$; we simulate 1,000 random draws for its
+95\% band. To use all customers for evaluation we use 5-fold
+\emph{cross-fitting}~\cite{chernozhukov2018}: each fold is scored by models fitted
+on the other four, and the top-$k$ set is formed within each fold. Differences
+between strategies, which overlap in the customers they select, use a paired
+Poisson bootstrap with 1,000 resamples~\cite{efron1993}. For comparison we also
+report the single 70/30 split from our project plan.
+
+\section{Results}
+
+\textbf{Average effect.} Visit rates were 11.01\% with the SMS and 10.26\% without,
+an ATE of $+0.75$\pp\ (95\% CI $[0.59,0.92]$, $z=8.85$, $p<10^{-15}$): a 7.4\%
+relative increase. Texting 1,000 customers produces about 7.5 extra visits.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.54\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{fig_subgroups.pdf}
+  \caption{SMS effect by subgroup (difference in visit rates, 95\% CI).
+  Header p-values: Cochran's $Q$ test of equal effects across the group.
+  Group sizes in parentheses. Dashed line: overall ATE.}
+  \label{fig:subgroups}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.43\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{fig_uplift_curves.pdf}
+  \caption{Cross-fitted uplift@$k$, the average SMS effect among the customers
+  each strategy would text, by budget $k$ (all 687k customers). Gray band: 95\%
+  range of random targeting.}
+  \label{fig:curves}
+\end{minipage}
+\end{figure}
+
+\textbf{Who responds? Demographics barely matter.} Figure~\ref{fig:subgroups}
+shows the effect in each subgroup. Men and women respond almost identically
+($+0.81$ vs.\ $+0.74$\pp, $p=0.67$), as do customers with and without children
+($p=0.41$) and grocery vs.\ superstore shoppers ($p=0.67$). Age shows a weak
+pattern: customers aged 60+ respond most ($+1.05$\pp) and 30--39 least ($+0.38$\pp),
+but equality across the five age groups is not rejected ($Q=7.57$, $p=0.11$).
+The only significant moderator is purchase frequency ($Q=12.0$, $p=0.002$). The
+absolute effect rises from $+0.30$\pp\ for the least frequent third to $+0.95$\pp\
+for the most frequent third, but so does the baseline visit rate (3.7\% to 20.2\%).
+In relative terms the lift is similar, about 8\%, 9\% and 5\%. The SMS seems to
+scale up a customer's existing tendency to visit rather than recruit a distinct
+``persuadable'' type.
+
+The interaction model, fitted to all customers, supports this. The main SMS
+coefficient is $\hat\gamma=0.085$ (odds ratio $1.09$, 95\% CI $[1.05,1.13]$). Of
+the 12 interaction terms, only age ($\hat\delta=0.020$ per SD, $p=0.04$) and food
+share ($-0.031$, $p=0.02$) reach nominal significance, and neither survives a
+Bonferroni correction for 12 tests. A likelihood-ratio test of all
+$\delta_j=0$ gives $\chi^2_{12}=16.6$, $p=0.17$: no evidence that the
+log-odds effect varies with the features.
+
+\textbf{Targeting.} Figure~\ref{fig:curves} and Table~\ref{tab:policy} compare the
+strategies. With cross-fitting, both uplift models reach uplift@20\% $=0.86$\pp,
+against $0.75$\pp\ for random and $0.74$\pp\ for conversion targeting. The paired
+bootstrap difference between two-model uplift and random is $+0.11$\pp\ (95\% CI
+$[-0.30,0.51]$, $p=0.53$), and versus conversion it is $+0.12$\pp\ ($[-0.39,0.60]$).
+All curves stay inside the random band almost everywhere. The two logistic uplift
+models produce virtually the same ranking (Spearman $\rho=0.999$) because their
+estimated interactions are near zero; gradient boosting performs similarly
+(0.87\pp\ at 20\%). Cross-fitting matters here: on the single 30\% test set the
+uplift models appear to reach $1.28$--$1.35$\pp, nearly double random, but with
+three times more evaluation data the advantage shrinks to $0.11$\pp. One noisy
+test-set comparison can easily overstate a winner.
+
+\begin{table}[t]
+\centering
+\caption{uplift@$k$ (percentage points, 95\% CI) for each strategy. Top:
+5-fold cross-fitting on all 687,029 customers (main result). Bottom: single 70/30
+split (206,109 test customers). Random: mean of 1,000 random draws.}
+\label{tab:policy}
+\small
+\begin{tabular}{llcccc}
+\toprule
+ & Budget & Random & Conversion & Two-model uplift & Interaction uplift\\
+\midrule
+\multirow{2}{*}{Cross-fit}
+ & 20\% & 0.75 & 0.74 $[\phantom{-}0.19,1.29]$ & 0.86 $[\phantom{-}0.38,1.35]$ & 0.86 $[\phantom{-}0.38,1.35]$\\
+ & 30\% & 0.76 & 0.93 $[\phantom{-}0.50,1.35]$ & 0.95 $[\phantom{-}0.58,1.33]$ & 0.92 $[\phantom{-}0.54,1.30]$\\
+\midrule
+70/30 split & 20\% & 0.75 & 0.89 $[-0.11,1.90]$ & 1.28 $[\phantom{-}0.40,2.16]$ & 1.35 $[\phantom{-}0.48,2.23]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Are there ``sure things''?} Figure~\ref{fig:deciles}(b) confirms that the
+conversion model works as intended: its top decile has a 34.7\% visit rate without
+any message. Yet panel (a) shows that it responds \emph{less} than the three
+deciles below it: $+0.45$\pp\ (CI $[-0.38,1.28]$) versus $+0.93$\pp\ for deciles 2--4
+(baseline 14.6\%). The difference ($-0.48$\pp, $p=0.30$) is not significant, but
+it points the way the original hypothesis predicts: the most loyal customers
+would mostly visit anyway. Uplift-model deciles show no clear trend from top to
+bottom, which is consistent with weak heterogeneity. At a 20\% budget, the uplift
+models select older customers (mean age 53 vs.\ 44 overall) with fewer children and
+fairly high purchase frequency, but not the most loyal (baseline 19\% vs.\ 27\% for
+conversion targeting).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{fig_deciles.pdf}
+\caption{Cross-fitted deciles of each strategy's score (decile 1 = ranked
+highest); colours as in (b). (a) Observed SMS effect, 95\% CI. (b) Visit rate of held-out customers,
+i.e.\ how likely each decile was to visit with no message (the two uplift models
+nearly coincide).}
+\label{fig:deciles}
+\end{figure}
+
+\textbf{How much data would targeting need?} The bootstrap standard error of the
+uplift-vs-random gain at 20\% is 0.21\pp. With 80\% power at $\alpha=0.05$ the
+minimum detectable gain is $2.8\times0.21\approx0.58$\pp. Because the standard
+error shrinks like $1/\sqrt n$, detecting the observed $0.11$\pp\ gain would
+require about $(0.583/0.109)^2\approx 29$ times more customers, roughly 20 million.
+
+\section{Discussion and limitations}
+
+The campaign clearly works: about 7.5 extra visits per 1,000 messages. Its effect
+is roughly proportional to how often a customer already shops, and demographics
+add little, so segmenting by age, gender or family status would not have changed
+the return much. Skipping the most loyal customers may be about as useful as any
+model, though even that pattern is not statistically confirmed. More generally,
+uplift modelling needs real effect heterogeneity, and enough data to detect it,
+before it can beat simple targeting, and only a randomized hold-out can show
+whether it does.
+
+\textbf{Limitations.} The outcome is a store \emph{visit}, not a purchase or
+profit; this is one campaign from one Russian retailer; the features describe
+behaviour, not motivation; and the dropped message-response fields may carry
+exactly the persuadability signal we sought. We used deliberately simple logistic
+models; richer meta-learners (X- or DR-learners~\cite{kunzel2019}) might find more
+structure, though our gradient-boosting check suggests modest gains.
+
+\textbf{Code.} \texttt{[GitHub link]}; \texttt{python run\_all.py} reproduces every number here (${\sim}8$ min on a laptop).
+
+\small
+\begin{thebibliography}{99}
+
+\bibitem[Austin(2009)]{austin2009}
+P.~C. Austin.
+\newblock Balance diagnostics for comparing the distribution of baseline
+  covariates between treatment groups in propensity-score matched samples.
+\newblock \emph{Statistics in Medicine}, 28(25):3083--3107, 2009.
+
+\bibitem[Chernozhukov et~al.(2018)]{chernozhukov2018}
+V.~Chernozhukov, D.~Chetverikov, M.~Demirer, E.~Duflo, C.~Hansen, W.~Newey,
+  and J.~Robins.
+\newblock Double/debiased machine learning for treatment and structural
+  parameters.
+\newblock \emph{The Econometrics Journal}, 21(1):C1--C68, 2018.
+
+\bibitem[Cochran(1954)]{cochran1954}
+W.~G. Cochran.
+\newblock The combination of estimates from different experiments.
+\newblock \emph{Biometrics}, 10(1):101--129, 1954.
+
+\bibitem[Efron and Tibshirani(1993)]{efron1993}
+B.~Efron and R.~J. Tibshirani.
+\newblock \emph{An Introduction to the Bootstrap}.
+\newblock Chapman \& Hall, 1993.
+
+\bibitem[Gutierrez and G{\'e}rardy(2017)]{gutierrez2017}
+P.~Gutierrez and J.-Y. G{\'e}rardy.
+\newblock Causal inference and uplift modelling: A review of the literature.
+\newblock In \emph{Proceedings of the International Conference on Predictive
+  Applications and APIs}, PMLR 67:1--13, 2017.
+
+\bibitem[Imbens and Rubin(2015)]{imbens2015}
+G.~W. Imbens and D.~B. Rubin.
+\newblock \emph{Causal Inference for Statistics, Social, and Biomedical
+  Sciences}.
+\newblock Cambridge University Press, 2015.
+
+\bibitem[K{\"u}nzel et~al.(2019)]{kunzel2019}
+S.~R. K{\"u}nzel, J.~S. Sekhon, P.~J. Bickel, and B.~Yu.
+\newblock Metalearners for estimating heterogeneous treatment effects using
+  machine learning.
+\newblock \emph{Proceedings of the National Academy of Sciences},
+  116(10):4156--4165, 2019.
+
+\bibitem[Radcliffe(2007)]{radcliffe2007}
+N.~J. Radcliffe.
+\newblock Using control groups to target on predicted lift: Building and
+  assessing uplift models.
+\newblock \emph{Direct Marketing Analytics Journal}, 1:14--21, 2007.
+
+\bibitem[Rubin(1974)]{rubin1974}
+D.~B. Rubin.
+\newblock Estimating causal effects of treatments in randomized and
+  nonrandomized studies.
+\newblock \emph{Journal of Educational Psychology}, 66(5):688--701, 1974.
+
+\bibitem[scikit-uplift(2020)]{sklift}
+M.~Shevchenko et~al.
+\newblock scikit-uplift: uplift modeling in scikit-learn style.
+\newblock \url{https://www.uplift-modeling.com}. Lenta dataset:
+  BigTarget hackathon (Lenta \& Microsoft), 2020.
+
+\end{thebibliography}
+
+\end{document}

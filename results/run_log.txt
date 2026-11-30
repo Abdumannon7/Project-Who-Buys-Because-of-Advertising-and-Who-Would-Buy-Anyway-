@@ -1,0 +1,91 @@
+[data] 687,029 customers; treated 0.751
+           variable  mean_treated  mean_control     smd
+0               age       44.0257       43.7385  0.0195
+1            female        0.6340        0.6216  0.0255
+2      children_raw        0.6253        0.6129  0.0139
+3       main_format        0.1005        0.1036 -0.0101
+4      tenure_years        3.6053        3.5700  0.0113
+5   log_cheques_12m        3.4438        3.4171  0.0213
+6     log_spend_12m        7.6633        7.6253  0.0208
+7    food_share_15d        0.3506        0.3444  0.0151
+8   promo_share_15d        0.2846        0.2781  0.0187
+9      response_sms        0.8006        0.7261  0.1979
+10   response_viber        0.2762        0.2509  0.0685
+[ate] 0.755 pp [0.587, 0.922], z=8.85, relative lift 7.4%
+[subgroup age_group] Q=7.57 df=4 p=0.1087
+  age_group       n  p_control  p_treated     ate      lo      hi  relative_lift
+0     18-29  121096     0.1037     0.1120  0.0083  0.0044  0.0123         0.0803
+1     30-39  174111     0.0992     0.1030  0.0038  0.0005  0.0071         0.0383
+2     40-49  139158     0.1013     0.1090  0.0077  0.0040  0.0114         0.0763
+3     50-59  114618     0.1003     0.1090  0.0087  0.0046  0.0128         0.0867
+4       60+  120837     0.1051     0.1156  0.0105  0.0065  0.0146         0.0999
+[subgroup gender] Q=0.18 df=1 p=0.6727
+  gender       n  p_control  p_treated     ate      lo      hi  relative_lift
+0      F  433448     0.0986     0.1060  0.0074  0.0053  0.0095         0.0749
+1      M  243910     0.1070     0.1152  0.0081  0.0053  0.0110         0.0761
+[subgroup children_grp] Q=2.88 df=3 p=0.4111
+  children_grp       n  p_control  p_treated     ate      lo      hi  relative_lift
+0            0  416983     0.1025     0.1112  0.0087  0.0065  0.0108         0.0846
+1            1  126636     0.1030     0.1087  0.0056  0.0017  0.0095         0.0545
+2            2  109892     0.0984     0.1040  0.0057  0.0015  0.0098         0.0575
+3           3+   24937     0.0966     0.1029  0.0063 -0.0022  0.0149         0.0657
+[subgroup store] Q=0.19 df=1 p=0.6657
+        store       n  p_control  p_treated     ate      lo      hi  relative_lift
+0     Grocery   69569     0.1364     0.1453  0.0089  0.0030  0.0148         0.0651
+1  Superstore  617460     0.0987     0.1062  0.0075  0.0058  0.0093         0.0763
+[subgroup freq] Q=12.02 df=2 p=0.0025
+     freq       n  p_control  p_treated     ate      lo      hi  relative_lift
+0     Low  229010     0.0373     0.0402  0.0030  0.0011  0.0048         0.0791
+1  Medium  229009     0.0713     0.0780  0.0067  0.0042  0.0092         0.0939
+2    High  229010     0.2017     0.2112  0.0095  0.0056  0.0133         0.0470
+                         term    coef      lo      hi  p_value  p_bonferroni
+0                           T  0.0854  0.0498  0.1210   0.0000        0.0000
+1                     T:age10  0.0202  0.0007  0.0398   0.0425        0.5102
+2                    T:female  0.0033 -0.0366  0.0432   0.8726        1.0000
+3            T:gender_unknown -0.2355 -0.6835  0.2124   0.3028        1.0000
+4                  T:children -0.0110 -0.0307  0.0086   0.2701        1.0000
+5               T:main_format  0.0126 -0.0453  0.0704   0.6705        1.0000
+6              T:tenure_years  0.0040 -0.0157  0.0237   0.6921        1.0000
+7           T:log_cheques_12m -0.0031 -0.0519  0.0456   0.8995        1.0000
+8             T:log_spend_12m -0.0097 -0.0636  0.0441   0.7230        1.0000
+9            T:food_share_15d -0.0308 -0.0573 -0.0044   0.0224        0.2692
+10          T:promo_share_15d  0.0040 -0.0682  0.0761   0.9145        1.0000
+11  T:mean_discount_depth_15d -0.0012 -0.0759  0.0734   0.9739        1.0000
+12          T:profile_missing  0.2447 -0.2242  0.7137   0.3064        1.0000
+[LR test] {'LR': np.float64(16.567482400045265), 'dof': 12, 'p_value': 0.16660406572212672}
+--- evaluation: split
+      k  Random  Conversion  Two-model uplift  Interaction uplift  GBM two-model (robustness)
+0  0.05  0.0077      0.0062           -0.0044             -0.0033                      0.0028
+1  0.10  0.0077      0.0076            0.0060              0.0069                      0.0079
+2  0.20  0.0075      0.0089            0.0128              0.0135                      0.0080
+3  0.30  0.0075      0.0098            0.0096              0.0097                      0.0070
+4  0.50  0.0076      0.0093            0.0078              0.0075                      0.0066
+  Two-model uplift vs Conversion: +0.386 pp [-0.522, +1.357] p=0.426
+  Interaction uplift vs Conversion: +0.459 pp [-0.449, +1.429] p=0.332
+  Two-model uplift vs Interaction uplift: -0.073 pp [-0.261, +0.118] p=0.432
+  Two-model uplift vs Random: +0.525 pp [-0.226, +1.305] p=0.170
+  Interaction uplift vs Random: +0.598 pp [-0.158, +1.356] p=0.112
+  Conversion vs Random: +0.139 pp [-0.701, +1.004] p=0.786
+  GBM two-model (robustness) vs Random: +0.047 pp [-0.711, +0.794] p=0.914
+--- evaluation: crossfit
+      k  Random  Conversion  Two-model uplift  Interaction uplift  GBM two-model (robustness)
+0  0.05  0.0076      0.0024            0.0009             -0.0001                     -0.0027
+1  0.10  0.0076      0.0045            0.0056              0.0051                      0.0090
+2  0.20  0.0075      0.0074            0.0086              0.0086                      0.0087
+3  0.30  0.0076      0.0093            0.0095              0.0092                      0.0077
+4  0.50  0.0076      0.0090            0.0079              0.0083                      0.0070
+  Two-model uplift vs Conversion: +0.120 pp [-0.386, +0.596] p=0.632
+  Interaction uplift vs Conversion: +0.118 pp [-0.370, +0.601] p=0.652
+  Two-model uplift vs Interaction uplift: +0.001 pp [-0.087, +0.088] p=0.946
+  Two-model uplift vs Random: +0.109 pp [-0.302, +0.514] p=0.534
+  Interaction uplift vs Random: +0.108 pp [-0.313, +0.522] p=0.534
+  Conversion vs Random: -0.011 pp [-0.478, +0.438] p=0.992
+  GBM two-model (robustness) vs Random: +0.117 pp [-0.309, +0.510] p=0.548
+             strategy     age  female  children  log_cheques_12m  base_rate
+0          Conversion  44.464   0.590     0.600            4.957      0.273
+1    Two-model uplift  53.166   0.658     0.335            4.605      0.191
+2  Interaction uplift  53.263   0.663     0.343            4.610      0.191
+3       All customers  43.954   0.631     0.622            3.437      0.103
+[sure things] {'top_decile': np.float64(0.0045), 'top_decile_lo': np.float64(-0.0038), 'top_decile_hi': np.float64(0.0128), 'top_decile_base': np.float64(0.3471), 'dec2_4': np.float64(0.0093), 'dec2_4_lo': np.float64(0.0058), 'dec2_4_hi': np.float64(0.0129), 'dec2_4_base': np.float64(0.1455), 'diff': np.float64(-0.0048), 'lo': np.float64(-0.0138), 'hi': np.float64(0.0042), 'p_value': 0.2986}
+[power] {'observed_gain_vs_random': 0.00109, 'bootstrap_se_gain': 0.00208, 'mde_80pct': 0.00583, 'n_needed_80pct_power': 19634780.86969, 'n_needed_multiple': 28.57926}
+[done] 491s
