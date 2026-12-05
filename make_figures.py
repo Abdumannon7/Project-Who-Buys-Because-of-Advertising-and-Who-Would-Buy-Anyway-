@@ -1,7 +1,3 @@
-"""Re-draw all figures from saved results (no model fitting needed).
-
-    python make_figures.py
-"""
 import json
 
 import pandas as pd

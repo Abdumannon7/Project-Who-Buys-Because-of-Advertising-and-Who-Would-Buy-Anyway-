@@ -1,4 +1,3 @@
-"""Scoring models for the four targeting strategies."""
 import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
@@ -16,12 +15,6 @@ def _logreg():
 
 
 class ConversionModel:
-    """P(visit | x) without the SMS: fitted on control customers only.
-
-    Ranking by this score = 'target the customers who are already most
-    likely to visit' (common industry practice).
-    """
-
     def fit(self, df):
         ctrl = df[df["T"] == 0]
         self.m = _logreg().fit(ctrl[C.FEATURES], ctrl["Y"])
@@ -32,11 +25,6 @@ class ConversionModel:
 
 
 class TLearner:
-    """Two separate classifiers: mu1(x) on treated, mu0(x) on control.
-
-    tau_hat(x) = mu1(x) - mu0(x).
-    """
-
     def __init__(self, base="logit", features=None):
         self.base = base
         self.features = features or C.FEATURES
@@ -66,13 +54,6 @@ class TLearner:
 
 
 class InteractionModel:
-    """One logistic regression with treatment x feature interactions.
-
-    logit P(Y=1) = b0 + b'x + g*T + d'(T*x).
-    The d coefficients show how the SMS effect (on the log-odds scale)
-    changes with each feature. tau_hat(x) = P(Y|x,T=1) - P(Y|x,T=0).
-    """
-
     def __init__(self, features=None):
         self.features = features or C.FEATURES
 
@@ -115,12 +96,6 @@ class InteractionModel:
 
 
 def crossfit_scores(df, n_folds=5, seed=C.SEED, include_gbm=True):
-    """Out-of-fold scores for every customer (K-fold cross-fitting).
-
-    Each customer is scored by models fitted on the other K-1 folds, so the
-    whole dataset can be used for evaluation without ever scoring a customer
-    with a model that saw them.
-    """
     from sklearn.model_selection import StratifiedKFold
     strata = df["T"].astype(str) + df["Y"].astype(str)
     skf = StratifiedKFold(n_folds, shuffle=True, random_state=seed)

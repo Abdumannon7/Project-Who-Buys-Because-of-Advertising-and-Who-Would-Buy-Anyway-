@@ -1,14 +1,9 @@
 """Project-wide constants."""
 from pathlib import Path
-
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 RESULTS_DIR = ROOT / "results"
 FIG_DIR = ROOT / "figures"
-
-# Lenta uplift dataset (BigTarget hackathon, Lenta x Microsoft, 2020).
-# Primary mirror: GitHub release used by the `libuplift` package.
-# Fallback: the scikit-uplift S3 bucket.
 DATA_URLS = [
     "https://github.com/jszymon/uplift_sklearn_data/releases/download/Lenta/lenta_dataset.csv.gz",
     "https://sklift.s3.eu-west-2.amazonaws.com/lenta_dataset.csv.gz",
@@ -26,12 +21,12 @@ N_RANDOM_DRAWS = 1000
 AGE_BINS = [18, 30, 40, 50, 60, 91]
 AGE_LABELS = ["18-29", "30-39", "40-49", "50-59", "60+"]
 
-# Curated, interpretable pre-campaign features used by the logistic models.
+# pre-campaign features used by our logistic models.
 FEATURES = [
     "age10",            # (age - 45) / 10
     "female",
     "gender_unknown",
-    "children",         # capped at 3
+    "children",         # maxed at 3
     "main_format",      # 1 = grocery store, 0 = superstore
     "tenure_years",     # months_from_register / 12
     # response_sms / response_viber are deliberately EXCLUDED: they are the

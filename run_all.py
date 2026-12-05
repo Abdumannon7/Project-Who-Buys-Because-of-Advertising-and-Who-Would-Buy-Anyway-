@@ -1,10 +1,3 @@
-"""Run the full analysis end to end.
-
-    python run_all.py                 # full dataset (687k customers, ~5 min)
-    python run_all.py --sample 0.1    # 10% development subsample
-
-Outputs: results/*.csv, results/summary.json, figures/*.pdf|png
-"""
 import argparse
 import json
 import time
@@ -196,7 +189,6 @@ def main(sample=None):
     print("[LR test]", R["lr_test_interactions"])
     plots.interaction_coefs(it, C.FIG_DIR / "fig_interactions")
 
-    # ------------------------- evaluation A: single 70/30 split (as planned)
     tr, te = split(df)
     R["n_train"], R["n_test"] = len(tr), len(te)
     models = {"Conversion": ConversionModel(), "Two-model uplift": TLearner("logit"),
@@ -206,7 +198,6 @@ def main(sample=None):
     evaluate_policies(te["Y"].to_numpy(), te["T"].to_numpy(), scores_split,
                       None, "split", R)
 
-    # ---------------------- evaluation B: 5-fold cross-fitting (main result)
     scores_cf, fold = crossfit_scores(df, n_folds=5)
     y, t = df["Y"].to_numpy(), df["T"].to_numpy()
     curves, rnd_df, cal = evaluate_policies(y, t, scores_cf, fold, "crossfit", R)
@@ -243,7 +234,6 @@ def main(sample=None):
         p_value=float(2 * (1 - st.norm.cdf(abs(dlt / se)))))
     print("[sure things]", {k: round(v, 4) for k, v in R["sure_things_test"].items()})
 
-    # ------------------------------------------------- power / detectability
     cmp = R["comparisons_crossfit"]["Two-model uplift vs Random"]
     gain = cmp["diff"]
     boot_se = (cmp["hi"] - cmp["lo"]) / (2 * Z)

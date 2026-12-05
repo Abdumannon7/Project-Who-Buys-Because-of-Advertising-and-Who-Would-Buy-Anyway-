@@ -1,15 +1,3 @@
-"""Policy evaluation on the held-out randomized test set.
-
-For a strategy with score s(x) and budget k, the targeted set is the top-k
-fraction of test customers by s. Because the score was learned on the
-training data and the SMS was randomized independently of x, the treated and
-control customers inside the targeted set are still comparable, so
-
-    uplift@k = visit rate (SMS, targeted) - visit rate (no SMS, targeted)
-
-is an unbiased estimate of the average effect of the SMS on the customers the
-strategy would text. It is the difference in proportions from class.
-"""
 import numpy as np
 import pandas as pd
 
@@ -17,12 +5,6 @@ from .stats import Z, diff_in_means
 
 
 def top_k_mask(score, k, rng=None, groups=None):
-    """Boolean mask of the top-k fraction by score.
-
-    If `groups` (e.g. cross-fitting fold ids) is given, the top-k fraction is
-    taken separately within each group, so scores from different fold models
-    never have to be compared with each other.
-    """
     if groups is not None:
         score, groups = np.asarray(score), np.asarray(groups)
         mask = np.zeros(len(score), bool)
@@ -69,15 +51,6 @@ def random_policy(y, t, k, n_draws, seed):
 
 def paired_bootstrap_diff(y, t, score_a, score_b, k, n_boot, seed,
                           groups=None):
-    """Bootstrap CI for uplift@k(A) - uplift@k(B).
-
-    Targeted sets are fixed (score thresholds from the test set); customers
-    are resampled with Poisson(1) weights, which keeps the pairing between
-    strategies (the same customer can be picked by both).
-
-    If score_b is None, B is 'random targeting', whose expected uplift equals
-    the ATE on the whole test set, so B's targeted set is everyone.
-    """
     rng = np.random.default_rng(seed)
     y = np.asarray(y, float)
     t = np.asarray(t).astype(bool)

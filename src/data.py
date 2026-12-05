@@ -1,4 +1,3 @@
-"""Download, verify, clean and split the Lenta uplift dataset."""
 import hashlib
 import urllib.request
 
@@ -18,7 +17,6 @@ def _sha256(path):
 
 
 def download(force=False):
-    """Download the raw CSV (~145 MB) and check its SHA-256."""
     C.DATA_DIR.mkdir(exist_ok=True)
     path = C.DATA_DIR / C.DATA_FILE
     if path.exists() and not force and _sha256(path) == C.DATA_SHA256:
@@ -49,12 +47,9 @@ def load_raw():
 
 
 def clean(df):
-    """Build treatment/outcome columns and the curated feature set."""
     out = pd.DataFrame(index=df.index)
     out["T"] = (df["group"] == "test").astype(int)
     out["Y"] = df["response_att"].astype(int)
-
-    # Demographics. Ages outside [18, 90] are treated as data-entry errors.
     age = df["age"].where(df["age"].between(18, 90))
     out["age"] = age
     out["age_group"] = pd.cut(age, C.AGE_BINS, right=False, labels=C.AGE_LABELS)
@@ -65,7 +60,7 @@ def clean(df):
     out["children_raw"] = df["children"]
     out["profile_missing"] = df["children"].isna().astype(int)
 
-    # Purchase behaviour (all measured before the campaign).
+    # Purchase behaviour
     cheq = df.filter(regex=r"^cheque_count_12m_g\d+$").sum(axis=1)
     spend = df.filter(regex=r"^sale_sum_12m_g\d+$").sum(axis=1)
     out["log_cheques_12m"] = np.log1p(cheq)
@@ -78,9 +73,6 @@ def clean(df):
               "promo_share_15d", "mean_discount_depth_15d"]:
         out[c] = df[c]
     out["age10"] = (out["age"] - 45) / 10
-
-    # Median-impute numeric features (medians are label-free, so no leakage
-    # of the outcome; the profile_missing / gender_unknown flags keep the info).
     for c in C.FEATURES:
         if out[c].isna().any():
             out[c] = out[c].fillna(out[c].median())
@@ -88,7 +80,6 @@ def clean(df):
 
 
 def split(df, sample_frac=None, seed=C.SEED):
-    """Stratified train/test split on (treatment, outcome)."""
     if sample_frac:
         df = df.sample(frac=sample_frac, random_state=seed)
     strata = df["T"].astype(str) + df["Y"].astype(str)

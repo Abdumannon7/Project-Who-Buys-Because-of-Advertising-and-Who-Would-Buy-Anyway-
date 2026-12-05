@@ -1,4 +1,3 @@
-"""Basic causal estimators for a randomized experiment."""
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -7,10 +6,8 @@ Z = stats.norm.ppf(0.975)
 
 
 def diff_in_means(y, t, w=None):
-    """ATE estimate (difference in proportions) with Wald 95% CI.
+# ATE estimate (difference in proportions) with Wald 95% CI.
 
-    Valid because treatment was randomized: E[Y|T=1]-E[Y|T=0] = E[Y(1)-Y(0)].
-    """
     y = np.asarray(y, float)
     t = np.asarray(t).astype(bool)
     y1, y0 = y[t], y[~t]
@@ -34,10 +31,8 @@ def subgroup_effects(df, by):
 
 
 def cochran_q(sub):
-    """Test H0: the treatment effect is the same in every subgroup.
+# Test H0: the treatment effect is the same in every subgroup.
 
-    Q = sum_g w_g (tau_g - tau_bar)^2, w_g = 1/SE_g^2, ~ chi2(G-1) under H0.
-    """
     w = 1 / sub["se"] ** 2
     tau_bar = np.sum(w * sub["ate"]) / np.sum(w)
     q = float(np.sum(w * (sub["ate"] - tau_bar) ** 2))
@@ -47,7 +42,7 @@ def cochran_q(sub):
 
 
 def smd(x, t):
-    """Standardized mean difference between treated and control."""
+# Standardized mean difference between treated and control.
     x = np.asarray(x, float)
     t = np.asarray(t).astype(bool)
     a, b = x[t], x[~t]

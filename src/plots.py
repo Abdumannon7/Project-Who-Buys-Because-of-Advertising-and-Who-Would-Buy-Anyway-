@@ -1,4 +1,3 @@
-"""Figures for the report (static PDF + PNG)."""
 import matplotlib
 
 matplotlib.use("Agg")
