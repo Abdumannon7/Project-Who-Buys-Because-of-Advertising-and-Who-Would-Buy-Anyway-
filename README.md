@@ -1,5 +1,7 @@
 # Who Buys Because of Advertising — and Who Would Buy Anyway?
 
+> **Note:** This README was written with the help of AI (Claude by Anthropic).
+
 Course project (Probability & Statistics, UC San Diego, Fall 2026).
 
 We use a randomized SMS campaign run by the Russian grocery chain Lenta (687,029

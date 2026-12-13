@@ -29,8 +29,7 @@ FEATURES = [
     "children",         # maxed at 3
     "main_format",      # 1 = grocery store, 0 = superstore
     "tenure_years",     # months_from_register / 12
-    # response_sms / response_viber are deliberately EXCLUDED: they are the
-    # only covariates imbalanced between groups (SMD 0.20 / 0.07 vs < 0.03 for
+    # response_sms / response_viber we deliberately excluded: they are the only covariates imbalanced between groups (SMD 0.20 / 0.07 vs < 0.03 for
     # all 190 others), so they appear to depend on group membership (e.g. a
     # persistent holdout that received fewer past messages) and are not valid
     # pre-treatment covariates for effect estimation.

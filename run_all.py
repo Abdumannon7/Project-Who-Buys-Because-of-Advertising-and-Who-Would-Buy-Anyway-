@@ -15,7 +15,7 @@ from src.evaluate import (decile_calibration, paired_bootstrap_diff,
 from src.models import (ConversionModel, InteractionModel, TLearner,
                         crossfit_scores)
 from src.stats import Z, cochran_q, diff_in_means, smd, subgroup_effects
-
+# used AI to help to combine all the other codes so it's easier to run
 
 def jsonable(o):
     if isinstance(o, (np.floating, np.integer)):
